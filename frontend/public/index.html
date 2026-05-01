@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="static/style.css" />
+    <title>Todo App</title>
+  </head>
+  <body>
+    <h1>Todo App</h1>
+
+    <!-- Add Todo Form -->
+    <section class="add-todo-section" style="text-align: center; margin-bottom: 30px;">
+      <form id="addForm">
+        <input type="text" id="todoTitle" placeholder="What needs to be done?" required 
+               style="padding: 10px; border-radius: 5px; border: 1px solid #ccc; width: 250px;">
+        <button type="submit" class="add-btn" 
+                style="padding: 10px 20px; border-radius: 5px; background-color: #4CAF50; color: white; border: none; cursor: pointer;">
+          Add
+        </button>
+      </form>
+    </section>
+
+    <!-- Todo List -->
+    <section class="pokemon-grid" id="todoList">
+      <p>Loading...</p>
+    </section>
+
+    <script>
+      // API Configuration - Update with your API Gateway URL
+      const API_URL = 'https://y16o215j3j.execute-api.eu-north-1.amazonaws.com/prod';
+
+      // Load todos on page load
+      document.addEventListener('DOMContentLoaded', loadTodos);
+
+      // Handle add todo form submission
+      document.getElementById('addForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = document.getElementById('todoTitle').value;
+        
+        if (title.trim()) {
+          await createTodo(title);
+          document.getElementById('todoTitle').value = '';
+          loadTodos();
+        }
+      });
+
+      // Fetch all todos
+      async function loadTodos() {
+        const todoList = document.getElementById('todoList');
+        
+        try {
+          const response = await fetch(`${API_URL}/todos`);
+          const todos = await response.json();
+          
+          if (todos.length === 0) {
+            todoList.innerHTML = '<h2>No todos yet. Add one above!</h2>';
+          } else {
+            todoList.innerHTML = todos.map(todo => `
+              <article class="card">
+                <section class="header grass">
+                  <h3 class="name">${escapeHtml(todo.title)}</h3>
+                  <button onclick="deleteTodo(${todo.id})" 
+                          style="margin-top: 10px; background: none; border: none; color: #ff5555; cursor: pointer; font-size: 0.8em; text-decoration: underline;">
+                    Delete
+                  </button>
+                </section>
+              </article>
+            `).join('');
+          }
+        } catch (error) {
+          console.error('Error loading todos:', error);
+          todoList.innerHTML = '<h2>Error loading todos. Please try again later.</h2>';
+        }
+      }
+
+      // Create a new todo
+      async function createTodo(title) {
+        try {
+          await fetch(`${API_URL}/todos`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: title })
+          });
+        } catch (error) {
+          console.error('Error creating todo:', error);
+        }
+      }
+
+      // Delete a todo
+      async function deleteTodo(id) {
+        try {
+          await fetch(`${API_URL}/todos/${id}`, {
+            method: 'DELETE'
+          });
+          loadTodos(); // Refresh the list
+        } catch (error) {
+          console.error('Error deleting todo:', error);
+        }
+      }
+
+      // Escape HTML to prevent XSS
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+    </script>
+  </body>
+</html>
